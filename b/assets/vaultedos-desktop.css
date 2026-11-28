@@ -2,6 +2,7 @@
 
 #vaultedos-wallpaper { position:fixed!important;top:46px!important;right:0!important;bottom:var(--vaultedos-shelf-h)!important;left:0!important;z-index:0!important; overflow:hidden; pointer-events:none; display:none; background:linear-gradient(148deg,#32101f 0%,#200a19 58%,#260c20 100%); }
 :host(.vaultedos-home-mode) #vaultedos-wallpaper { display:block; }
+:host(.vaultedos-os-mode) #vaultedos-wallpaper { display:block; }
 #vaultedos-wallpaper::before, #vaultedos-wallpaper::after { content:"";position:absolute;pointer-events:none; }
 #vaultedos-wallpaper::before { width:125vw;height:58vh;left:-8vw;top:-18vh;border-radius:0 0 48% 42%;transform:rotate(-13deg);background:linear-gradient(165deg,#160711 0%,#280a18 30%,#c70c36 58%,#fb2850 69%,#391020 78%,transparent 95%); }
 #vaultedos-wallpaper::after { width:120vw;height:57vh;left:24vw;top:10vh;border-radius:0 0 0 56%;transform:rotate(13deg);background:radial-gradient(ellipse at 42% 20%,#771633 0,transparent 64%),linear-gradient(170deg,transparent 8%,#72152c 34%,#381128 62%,#170a19 100%);opacity:.9; }
@@ -148,4 +149,56 @@
   .vaultedos-tray-icons { display:none; }
   .vaultedos-shelf-center { max-width:calc(100% - 150px); }
   .vaultedos-pinned-button,.vaultedos-running-tab { width:21px!important;min-width:21px!important;height:25px!important; }
+}
+
+/* Existing Vaulted routes become app content inside the OS desktop window. */
+:host(.vaultedos-os-mode) .glass-shell.vaulted-topnav-shell {
+  display:block!important;position:relative!important;width:100%!important;height:100%!important;min-height:0!important;overflow:visible!important;background:transparent!important;
+}
+:host(.vaultedos-os-mode) .glass-shell.vaulted-topnav-shell > .vaulted-browser-toolbar {
+  position:absolute!important;z-index:1000!important;top:0!important;left:0!important;right:0!important;width:100%!important;height:46px!important;min-height:46px!important;
+}
+:host(.vaultedos-os-mode) .glass-shell.vaulted-topnav-shell > .vaulted-topnav { display:none!important; }
+:host(.vaultedos-os-mode) .glass-shell.vaulted-topnav-shell > .flex.flex-col.flex-1 {
+  position:absolute!important;z-index:4!important;top:46px!important;left:0!important;right:0!important;bottom:var(--vaultedos-shelf-h)!important;
+  width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;overflow:visible!important;background:transparent!important;
+}
+:host(.vaultedos-os-mode) .vaulted-page-inset { display:none!important; }
+:host(.vaultedos-app-open) .vaulted-page-inset {
+  display:block!important;position:fixed!important;z-index:1100!important;left:50%!important;top:132px!important;
+  width:min(1160px,calc(100vw - 48px))!important;height:min(690px,calc(100dvh - 198px))!important;min-width:390px!important;min-height:300px!important;
+  max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 120px)!important;padding:0!important;margin:0!important;overflow:hidden!important;
+  transform:translateX(-50%)!important;resize:both!important;border:1px solid #ffffff38!important;border-radius:15px!important;
+  background:rgba(24,18,25,.9)!important;box-shadow:0 26px 85px #0009,0 0 0 1px #0005!important;backdrop-filter:blur(24px)!important;
+}
+:host(.vaultedos-app-open) .vaulted-page-inset>.relative.flex { width:100%!important;height:100%!important;min-height:0!important; }
+:host(.vaultedos-app-open) .vaulted-page-surface {
+  position:relative!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+  border:1px solid #ffffff16!important;border-radius:14px!important;background:var(--bg-1,#17131a)!important;
+}
+:host(.vaultedos-app-open) .vaulted-page-frame { display:none!important; }
+:host(.vaultedos-app-minimized) .vaulted-page-inset { display:none!important; }
+#vaultedos-window-chrome[hidden] { display:none!important; }
+#vaultedos-window-chrome {
+  position:fixed;z-index:1101;left:0;top:70px;width:800px;height:36px;box-sizing:border-box;display:flex;align-items:center;gap:10px;
+  padding:0 9px 0 12px;border:1px solid #ffffff31;border-bottom:0;border-radius:14px 14px 0 0;background:rgba(41,31,40,.94);color:#f8f4f7;
+  font:500 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;user-select:none;cursor:grab;backdrop-filter:blur(20px);
+}
+#vaultedos-window-chrome:active { cursor:grabbing; }
+.vaultedos-window-icon { width:19px;height:19px;display:grid;place-items:center;flex:none; }
+.vaultedos-window-icon svg { width:17px;height:17px; }
+.vaultedos-window-icon img { width:18px;height:18px;object-fit:contain;border-radius:5px; }
+#vaultedos-window-chrome strong { max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600; }
+.vaultedos-window-spacer { flex:1; }
+#vaultedos-window-chrome button { width:30px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;font:500 17px/1 system-ui,sans-serif;cursor:pointer; }
+#vaultedos-window-chrome button:hover { background:#ffffff1c; }
+#vaultedos-window-chrome [data-window-close]:hover { background:#e34e59;color:white; }
+:host(.vaultedos-app-maximized) .vaulted-page-inset {
+  left:12px!important;top:110px!important;transform:none!important;width:calc(100vw - 24px)!important;height:calc(100dvh - var(--vaultedos-shelf-h) - 120px)!important;
+  max-width:none!important;max-height:none!important;resize:none!important;
+}
+@media(max-width:650px) {
+  :host(.vaultedos-app-open) .vaulted-page-inset { left:8px!important;top:108px!important;width:calc(100vw - 16px)!important;height:calc(100dvh - var(--vaultedos-shelf-h) - 174px)!important;min-width:0!important;min-height:220px!important;max-width:none!important;max-height:none!important;transform:none!important;resize:none!important; }
+  #vaultedos-window-chrome { left:8px;width:calc(100vw - 16px);height:34px;top:72px; }
+  :host(.vaultedos-app-maximized) .vaulted-page-inset { left:5px!important;top:108px!important;width:calc(100vw - 10px)!important;height:calc(100dvh - var(--vaultedos-shelf-h) - 114px)!important; }
 }

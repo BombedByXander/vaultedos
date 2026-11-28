@@ -1,4 +1,4 @@
-const VAULTEDOS_CACHE = "vaultedos-app-shell-v5";
+const VAULTEDOS_CACHE = "vaultedos-app-shell-v6";
 const VAULTEDOS_SCOPE = new URL(self.registration.scope);
 const VAULTEDOS_SCOPE_PATH = VAULTEDOS_SCOPE.pathname;
 const VAULTEDOS_INDEX = new URL("index.html", VAULTEDOS_SCOPE).href;

@@ -2,6 +2,7 @@
   const menuId = "vaultedos-app-launcher";
   const shelfId = "vaultedos-shelf";
   const wallpaperId = "vaultedos-wallpaper";
+  const windowChromeId = "vaultedos-window-chrome";
   const pinnedNames = ["games", "apps", "solar ai", "extensions", "changelog", "members", "leaderboard", "shop", "settings", "profile"];
   const shortcutNames = ["YouTube", "Discord", "ChatGPT", "Spotify", "TikTok"];
   let nav = null;
@@ -11,12 +12,114 @@
   let wallpaper = null;
   let refreshFrame = 0;
   let appRoot = null;
+  let windowChrome = null;
+  let pageInset = null;
+  let windowState = { open: false, minimized: false, maximized: false, name: "" };
+  let resizeObserver = null;
 
   const getAppRoot = () => appRoot || window.__vaultedosAppRoot || document.getElementById("_jig29al")?.shadowRoot || document;
   const normalize = (value) => (value || "").toLowerCase().replace(/\s+/g, " ").trim();
   const labelFor = (button) => button?.getAttribute("aria-label") || button?.title || button?.innerText?.trim() || "Open";
   const originals = () => [...(nav?.querySelectorAll(".vaulted-nav-item > button") || [])];
   const originalForLabel = (name) => originals().find((button) => { const label = normalize(labelFor(button)); const wanted = normalize(name); return label === wanted || label.replace(/[^a-z0-9]/g, "") === wanted.replace(/[^a-z0-9]/g, ""); });
+
+  function currentAppName() {
+    const active = originals().find((button) => button.getAttribute("aria-current") === "page");
+    if (active) return labelFor(active);
+    const activeTab = nav?.querySelector(".vaulted-sidebar-tab.is-active .vaulted-sidebar-tab-title");
+    return activeTab?.textContent?.trim() || "App";
+  }
+
+  function syncWindowChrome() {
+    if (!windowChrome || !pageInset) return;
+    const rect = pageInset.getBoundingClientRect();
+    windowChrome.style.left = `${rect.left}px`;
+    windowChrome.style.top = `${Math.max(48, rect.top - 42)}px`;
+    windowChrome.style.width = `${rect.width}px`;
+    const title = windowChrome.querySelector("[data-window-title]");
+    const iconSlot = windowChrome.querySelector("[data-window-icon]");
+    if (title) title.textContent = windowState.name || currentAppName();
+    if (iconSlot) {
+      const iconLabel = windowState.name || currentAppName();
+      const original = originalForLabel(iconLabel);
+      const icon = original?.querySelector("svg,img");
+      if (icon && iconSlot.dataset.iconLabel !== iconLabel) {
+        iconSlot.replaceChildren(icon.cloneNode(true));
+        iconSlot.dataset.iconLabel = iconLabel;
+      }
+    }
+  }
+
+  function setWindowVisible() {
+    const host = document.getElementById("_jig29al");
+    const visible = Boolean(windowState.open && !windowState.minimized);
+    host?.classList.toggle("vaultedos-app-open", visible);
+    host?.classList.toggle("vaultedos-app-minimized", Boolean(windowState.minimized));
+    host?.classList.toggle("vaultedos-app-maximized", Boolean(windowState.maximized));
+    if (windowChrome) windowChrome.hidden = !visible;
+    requestAnimationFrame(syncWindowChrome);
+  }
+
+  function goHome() {
+    windowState = { open: false, minimized: false, maximized: false, name: "" };
+    setWindowVisible();
+    if (typeof window.__vaultedToolbarGoHome === "function") window.__vaultedToolbarGoHome();
+    else originalForLabel("Home")?.click();
+  }
+
+  function openAppWindow(original) {
+    if (!original) return;
+    const name = labelFor(original);
+    closeDrawer();
+    if (normalize(name) === "home") { goHome(); return; }
+    windowState = { open: true, minimized: false, maximized: false, name };
+    original.click();
+    setWindowVisible();
+    requestAnimationFrame(() => requestAnimationFrame(() => { build(); syncWindowChrome(); }));
+  }
+
+  function createWindowChrome() {
+    if (windowChrome) return;
+    windowChrome = appRoot.getElementById(windowChromeId);
+    if (!windowChrome) {
+      windowChrome = document.createElement("header");
+      windowChrome.id = windowChromeId;
+      windowChrome.setAttribute("aria-label", "Application window controls");
+      windowChrome.innerHTML = `
+        <span class="vaultedos-window-icon" data-window-icon></span>
+        <strong data-window-title></strong>
+        <span class="vaultedos-window-spacer"></span>
+        <button type="button" data-window-minimize aria-label="Minimize window" title="Minimize">−</button>
+        <button type="button" data-window-maximize aria-label="Maximize window" title="Maximize">□</button>
+        <button type="button" data-window-close aria-label="Close window" title="Close">×</button>
+      `;
+      appRoot.append(windowChrome);
+      windowChrome.querySelector("[data-window-minimize]").addEventListener("click", () => { windowState.minimized = true; setWindowVisible(); });
+      windowChrome.querySelector("[data-window-maximize]").addEventListener("click", () => { windowState.maximized = !windowState.maximized; setWindowVisible(); });
+      windowChrome.querySelector("[data-window-close]").addEventListener("click", goHome);
+      windowChrome.addEventListener("dblclick", event => {
+        if (!event.target.closest("button")) { windowState.maximized = !windowState.maximized; setWindowVisible(); }
+      });
+      windowChrome.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || event.target.closest("button") || windowState.maximized) return;
+        pageInset = appRoot.querySelector(".vaulted-page-inset");
+        if (!pageInset) return;
+        const rect = pageInset.getBoundingClientRect();
+        const startX = event.clientX, startY = event.clientY;
+        const move = moveEvent => {
+          const left = Math.max(4, Math.min(innerWidth - 120, rect.left + moveEvent.clientX - startX));
+          const top = Math.max(52, Math.min(innerHeight - 140, rect.top + moveEvent.clientY - startY));
+          pageInset.style.left = `${left}px`;
+          pageInset.style.top = `${top}px`;
+          pageInset.style.transform = "none";
+          syncWindowChrome();
+        };
+        const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up, { once: true });
+      });
+    }
+  }
 
   function makeProxy(original, className = "vaultedos-app-button") {
     const button = document.createElement("button");
@@ -30,8 +133,7 @@
     label.textContent = labelFor(original);
     button.append(label);
     button.addEventListener("click", () => {
-      original.click();
-      closeDrawer();
+      openAppWindow(original);
       requestAnimationFrame(updateActiveStates);
     });
     return button;
@@ -65,6 +167,11 @@
     nav = getAppRoot().querySelector(".vaulted-topnav");
     const shell = getAppRoot().querySelector(".vaulted-topnav-shell");
     if (!nav || !shell) return false;
+    const host = document.getElementById("_jig29al");
+    host?.classList.add("vaultedos-os-mode");
+    const homeActive = shell.dataset.home === "true";
+    if (homeActive) windowState = { open: false, minimized: false, maximized: false, name: "" };
+    else if (!windowState.open && !windowState.minimized) windowState = { open: true, minimized: false, maximized: false, name: currentAppName() };
 
     wallpaper = getAppRoot().getElementById(wallpaperId);
     if (!wallpaper) {
@@ -103,6 +210,15 @@
       getAppRoot().append(drawer);
       search = drawer.querySelector("input");
       search.addEventListener("input", filterLauncher);
+      search.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        const firstMatch = [...drawer.querySelectorAll(".vaultedos-quick-button, .vaultedos-app-button")]
+          .find((item) => !item.hidden);
+        if (!firstMatch) return;
+        event.preventDefault();
+        event.stopPropagation();
+        firstMatch.click();
+      });
     }
 
     shelf = getAppRoot().getElementById(shelfId);
@@ -171,17 +287,28 @@
       const caption = document.createElement("span");
       caption.textContent = name;
       proxy.append(caption);
-      proxy.addEventListener("click", () => { original.click(); closeDrawer(); });
+      proxy.addEventListener("click", () => openAppWindow(original));
       quickGrid.append(proxy);
     }
     const quickSection = drawer.querySelector("[data-quick-section]");
     quickSection.hidden = quickGrid.childElementCount === 0;
 
+    const nextPageInset = getAppRoot().querySelector(".vaulted-page-inset");
+    if (nextPageInset) {
+      createWindowChrome();
+      if (nextPageInset !== pageInset) {
+        resizeObserver?.disconnect();
+        pageInset = nextPageInset;
+        resizeObserver = new ResizeObserver(syncWindowChrome);
+        resizeObserver.observe(pageInset);
+      }
+      if (!homeActive) windowState.name = currentAppName() || windowState.name;
+      setWindowVisible();
+    }
     buildRunningTabs();
     updateClock();
     updateActiveStates();
-    const host = document.getElementById("_jig29al");
-    host?.classList.toggle("vaultedos-home-mode", shell.dataset.home === "true");
+    host?.classList.toggle("vaultedos-home-mode", homeActive);
     return true;
   }
 
@@ -208,7 +335,7 @@
       const title = document.createElement("span");
       title.textContent = key.replace(/\s*×\s*$/, "");
       proxy.append(title);
-      proxy.addEventListener("click", () => original.click());
+      proxy.addEventListener("click", () => openAppWindow(original));
       running.append(proxy);
     }
     old.forEach((item) => item.remove());
@@ -248,9 +375,10 @@
     if (event.key === "Escape") closeDrawer();
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && drawer) {
       event.preventDefault();
+      event.stopImmediatePropagation();
       if (drawer.hidden) toggleDrawer(); else search?.focus();
     }
-  });
+  }, true);
   getAppRoot().addEventListener("pointerdown", (event) => {
     if (drawer && shelf && !drawer.hidden && !drawer.contains(event.target) && !shelf.contains(event.target)) closeDrawer();
   });
@@ -274,7 +402,7 @@
       styleLink = document.createElement("link");
       styleLink.rel = "stylesheet";
       styleLink.dataset.vaultedosDesktopStyle = "true";
-      styleLink.href = new URL("./assets/vaultedos-desktop.css?v=4", location.href).href;
+      styleLink.href = new URL("./assets/vaultedos-desktop.css?v=5", location.href).href;
     }
     if (styleLink !== appRoot.lastElementChild) appRoot.append(styleLink);
     observer.observe(appRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-home", "aria-current", "class"] });

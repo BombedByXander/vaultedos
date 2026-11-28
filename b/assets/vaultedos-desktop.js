@@ -2,7 +2,7 @@
   const menuId = "vaultedos-app-launcher";
   const shelfId = "vaultedos-shelf";
   const wallpaperId = "vaultedos-wallpaper";
-  const pinnedNames = ["games", "apps", "solar ai", "shop"];
+  const pinnedNames = ["games", "apps", "solar ai", "extensions", "changelog", "members", "leaderboard", "shop", "settings", "profile"];
   const shortcutNames = ["YouTube", "Discord", "ChatGPT", "Spotify", "TikTok"];
   let nav = null;
   let drawer = null;
@@ -115,14 +115,17 @@
           <button type="button" data-launcher aria-label="Open app launcher" aria-expanded="false" title="Launcher">
             <img src="./assets/vaultedos-icon.svg" alt="" /><span>Launcher</span>
           </button>
-          <i aria-hidden="true"></i>
-          <div class="vaultedos-pinned" aria-label="Pinned features"></div>
         </div>
-        <div class="vaultedos-running" aria-label="Open tabs"></div>
+        <div class="vaultedos-shelf-center" aria-label="Shelf apps">
+          <div class="vaultedos-pinned" aria-label="Pinned features"></div>
+          <div class="vaultedos-running" aria-label="Open tabs"></div>
+        </div>
         <div class="vaultedos-tray" aria-label="System status">
-          <span class="vaultedos-status-mark" aria-hidden="true">◉</span>
-          <span class="vaultedos-status-label">VaultedOS</span>
-          <time></time>
+          <span class="vaultedos-tray-icons" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M2.5 8.8a14 14 0 0 1 19 0M5.7 12a9.3 9.3 0 0 1 12.6 0M9 15.3a4.8 4.8 0 0 1 6 0M12 19h.01"/></svg>
+            <svg viewBox="0 0 24 24"><rect x="3" y="7" width="17" height="10" rx="2"/><path d="M22 10v4M6 10h10v4H6z"/></svg>
+          </span>
+          <time><span class="vaultedos-date"></span><span class="vaultedos-time"></span></time>
         </div>
       `;
       getAppRoot().append(shelf);
@@ -191,6 +194,7 @@
       const original = tab.querySelector("button:not(.vaulted-sidebar-tab-close)");
       if (!original) continue;
       const key = tab.innerText.replace(/\s+/g, " ").trim();
+      if (key.replace(/[^a-z0-9]/gi, "").toLowerCase() === "home") continue;
       let proxy = old.get(key);
       if (proxy) { old.delete(key); continue; }
       proxy = document.createElement("button");
@@ -236,7 +240,8 @@
     const time = shelf.querySelector(".vaultedos-tray time");
     const now = new Date();
     time.dateTime = now.toISOString();
-    time.textContent = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(now);
+    time.querySelector(".vaultedos-date").textContent = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(now);
+    time.querySelector(".vaultedos-time").textContent = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(now);
   }
 
   document.addEventListener("keydown", (event) => {
@@ -269,7 +274,7 @@
       styleLink = document.createElement("link");
       styleLink.rel = "stylesheet";
       styleLink.dataset.vaultedosDesktopStyle = "true";
-      styleLink.href = new URL("./assets/vaultedos-desktop.css?v=2", location.href).href;
+      styleLink.href = new URL("./assets/vaultedos-desktop.css?v=4", location.href).href;
     }
     if (styleLink !== appRoot.lastElementChild) appRoot.append(styleLink);
     observer.observe(appRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-home", "aria-current", "class"] });

@@ -229,7 +229,7 @@
       shelf.innerHTML = `
         <div class="vaultedos-shelf-start">
           <button type="button" data-launcher aria-label="Open app launcher" aria-expanded="false" title="Launcher">
-            <img src="./assets/vaultedos-icon.svg" alt="" /><span>Launcher</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle class="ring" cx="10" cy="10" r="9.1"/><circle class="dot" cx="10" cy="10" r="6.2"/></svg><span>Launcher</span>
           </button>
         </div>
         <div class="vaultedos-shelf-center" aria-label="Shelf apps">
@@ -237,11 +237,21 @@
           <div class="vaultedos-running" aria-label="Open tabs"></div>
         </div>
         <div class="vaultedos-tray" aria-label="System status">
-          <span class="vaultedos-tray-icons" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M2.5 8.8a14 14 0 0 1 19 0M5.7 12a9.3 9.3 0 0 1 12.6 0M9 15.3a4.8 4.8 0 0 1 6 0M12 19h.01"/></svg>
-            <svg viewBox="0 0 24 24"><rect x="3" y="7" width="17" height="10" rx="2"/><path d="M22 10v4M6 10h10v4H6z"/></svg>
+          <span class="vaultedos-tote" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="vaultedos-phone" aria-hidden="true">
+            <svg viewBox="0 0 13 20"><rect x="1" y="1" width="11" height="18" rx="2.4"/><path d="M1 5.3h11M1 14.7h11"/></svg>
           </span>
-          <time><span class="vaultedos-date"></span><span class="vaultedos-time"></span></time>
+          <div class="vaultedos-pills">
+            <time class="vaultedos-date"></time>
+            <div class="vaultedos-status-pill">
+              <time class="vaultedos-time"></time>
+              <span class="vaultedos-badge" hidden></span>
+              <span class="vaultedos-tray-icons" aria-hidden="true">
+                <svg class="wifi" viewBox="0 0 24 24"><path d="M12 21.5 23.6 7.1C23.2 6.8 18.7 3 12 3S.8 6.8.4 7.1z"/></svg>
+                <svg class="battery" viewBox="0 0 8 15"><rect x="2.4" y="0" width="3.2" height="1.8" rx=".6"/><rect x=".8" y="2.3" width="6.4" height="12" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="0" y="9" width="8" height="6" rx="1.4"/></svg>
+              </span>
+            </div>
+          </div>
         </div>
       `;
       getAppRoot().append(shelf);
@@ -343,6 +353,13 @@
       const source = tabs.find((tab) => tab.innerText.replace(/\s+/g, " ").trim() === proxy.dataset.tabKey);
       proxy.dataset.active = String(Boolean(source?.classList.contains("is-active")));
     });
+    const badge = shelf.querySelector(".vaultedos-badge");
+    if (badge) {
+      const open = running.querySelectorAll(".vaultedos-running-tab").length;
+      badge.textContent = String(open);
+      badge.title = `${open} open ${open === 1 ? "tab" : "tabs"}`;
+      badge.hidden = open === 0;
+    }
     drawer?.querySelector(".vaultedos-resume-tabs")?.replaceChildren(...[...running.children].map((tab) => {
       const button = tab.cloneNode(true);
       button.className = "vaultedos-resume-tab";
@@ -364,11 +381,16 @@
 
   function updateClock() {
     if (!shelf) return;
-    const time = shelf.querySelector(".vaultedos-tray time");
+    const dateEl = shelf.querySelector(".vaultedos-date");
+    const timeEl = shelf.querySelector(".vaultedos-time");
+    if (!dateEl || !timeEl) return;
     const now = new Date();
-    time.dateTime = now.toISOString();
-    time.querySelector(".vaultedos-date").textContent = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(now);
-    time.querySelector(".vaultedos-time").textContent = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(now);
+    dateEl.dateTime = timeEl.dateTime = now.toISOString();
+    dateEl.textContent = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(now);
+    // ChromeOS shows the clock without AM/PM ("3:55"); the full time stays in the tooltip.
+    timeEl.textContent = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
+      .formatToParts(now).filter((part) => part.type !== "dayPeriod").map((part) => part.value).join("").trim();
+    timeEl.title = dateEl.title = new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeStyle: "short" }).format(now);
   }
 
   document.addEventListener("keydown", (event) => {
@@ -402,7 +424,7 @@
       styleLink = document.createElement("link");
       styleLink.rel = "stylesheet";
       styleLink.dataset.vaultedosDesktopStyle = "true";
-      styleLink.href = new URL("./assets/vaultedos-desktop.css?v=5", location.href).href;
+      styleLink.href = new URL("./assets/vaultedos-desktop.css?v=6", location.href).href;
     }
     if (styleLink !== appRoot.lastElementChild) appRoot.append(styleLink);
     observer.observe(appRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-home", "aria-current", "class"] });

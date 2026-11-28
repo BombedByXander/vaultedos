@@ -1,4 +1,4 @@
-const VAULTEDOS_CACHE = "vaultedos-app-shell-v1";
+const VAULTEDOS_CACHE = "vaultedos-app-shell-v3";
 const VAULTEDOS_SCOPE = new URL(self.registration.scope);
 const VAULTEDOS_SCOPE_PATH = VAULTEDOS_SCOPE.pathname;
 const VAULTEDOS_INDEX = new URL("index.html", VAULTEDOS_SCOPE).href;
@@ -14,6 +14,8 @@ const VAULTEDOS_APP_SHELL = [
   "assets/vaulted-home-logo.css",
   "assets/vaulted-music-player.js",
   "assets/vaultedos-pwa.js",
+  "assets/vaultedos-desktop.css",
+  "assets/vaultedos-desktop.js",
   "cfvi4/szst2w-20261020.js",
   "6m9rd/ybnwpk.js",
   "assets/vaulted-neon-accounts.js",
